@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DCF Calculator</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #0b1020;
+      --panel: #121933;
+      --panel-2: #1a2347;
+      --text: #ecf1ff;
+      --muted: #aeb9d8;
+      --accent: #7aa2ff;
+      --accent-2: #9bb8ff;
+      --border: #2c3868;
+      --good: #8de2a8;
+      --warn: #ffd37a;
+      --bad: #ff9a9a;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, Arial, sans-serif;
+      background: linear-gradient(180deg, #0b1020, #111933);
+      color: var(--text);
+    }
+
+    .wrap {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+
+    h1, h2, h3, p { margin-top: 0; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 400px 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    .panel {
+      background: rgba(18, 25, 51, 0.94);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.25);
+    }
+
+    .intro {
+      color: var(--muted);
+      margin-bottom: 18px;
+    }
+
+    .fields {
+      display: grid;
+      gap: 12px;
+    }
+
+    .ticker-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      align-items: end;
+      margin-bottom: 14px;
+    }
+
+    label {
+      display: grid;
+      gap: 6px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      font-size: 14px;
+    }
+
+    button {
+      padding: 12px 14px;
+      border: 0;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #081126;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    button.secondary {
+      background: transparent;
+      color: var(--accent-2);
+      border: 1px solid var(--border);
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 14px;
+      flex-wrap: wrap;
+    }
+
+    .status {
+      min-height: 20px;
+      margin-top: 12px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .status.error { color: var(--bad); }
+    .status.success { color: var(--good); }
+
+    details {
+      margin-top: 16px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      background: rgba(26, 35, 71, 0.45);
+    }
+
+    summary {
+      cursor: pointer;
+      font-weight: 700;
+      color: var(--accent-2);
+    }
+
+    .fields.two-col {
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .meta {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(140px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .mini-card {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+    }
+
+    .mini-card .label {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .mini-card .value {
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .assumptions, .notes {
+      color: var(--muted);
+      line-height: 1.65;
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(180px, 1fr));
+      gap: 12px;
+      margin: 18px 0 20px;
+    }
+
+    .metric {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+
+    .metric .label {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .metric .value {
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--good);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      overflow: hidden;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+    }
+
+    th, td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      text-align: right;
+      font-size: 14px;
+    }
+
+    th:first-child, td:first-child {
+      text-align: left;
+      white-space: nowrap;
+    }
+
+    tr:last-child td { border-bottom: 0; }
+
+    .takeaways {
+      margin-top: 18px;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+
+    ul.notes-list {
+      margin: 12px 0 0;
+      padding-left: 18px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .hint {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+
+    @media (max-width: 960px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+
+      .metrics, .meta, .fields.two-col {
+        grid-template-columns: 1fr;
+      }
+
+      .ticker-row {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>DCF Calculator</h1>
+    <p class="intro">Enter a stock ticker to auto-load live financial data, then adjust the assumptions like an analyst.</p>
+
+    <div class="grid">
+      <section class="panel">
+        <h2>Ticker-First Input</h2>
+        <div class="ticker-row">
+          <label>Stock Code
+            <input id="ticker" value="MSFT" />
+          </label>
+          <button id="loadBtn">Load Ticker Data</button>
+        </div>
+
+        <div class="status" id="status">Ready.</div>
+
+        <details open>
+          <summary>Analyst Assumptions</summary>
+          <div class="fields two-col" style="margin-top: 14px;">
+            <label>Company Name
+              <input id="company" />
+            </label>
+            <label>Forecast Years
+              <input id="years" type="number" step="1" />
+            </label>
+            <label>Starting FCF ($B)
+              <input id="startingFcf" type="number" step="0.01" />
+            </label>
+            <label>Net Cash ($B)
+              <input id="netCash" type="number" step="0.01" />
+            </label>
+            <label>Growth Rate (%)
+              <input id="growthRate" type="number" step="0.1" />
+            </label>
+            <label>Discount Rate / WACC (%)
+              <input id="discountRate" type="number" step="0.1" />
+            </label>
+            <label>Exit Multiple
+              <input id="exitMultiple" type="number" step="0.1" />
+            </label>
+            <label>Shares Outstanding (B)
+              <input id="sharesOutstanding" type="number" step="0.01" />
+            </label>
+            <label>Growth Sensitivity (% list)
+              <input id="growthSensitivity" />
+            </label>
+            <label>Discount Sensitivity (% list)
+              <input id="discountSensitivity" />
+            </label>
+          </div>
+          <div class="hint">Only the ticker is required. All fields stay editable after auto-load.</div>
+        </details>
+
+        <div class="actions">
+          <button id="calculateBtn">Calculate</button>
+          <button class="secondary" id="reloadBtn">Reload From Ticker</button>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2 id="title">DCF Valuation</h2>
+        <div class="meta" id="meta"></div>
+        <div class="assumptions" id="assumptions"></div>
+        <div class="metrics" id="metrics"></div>
+
+        <h3>Sensitivity Table (Fair Value / Share)</h3>
+        <div id="tableWrap"></div>
+
+        <div class="takeaways" id="takeaways"></div>
+        <div class="notes" id="notes"></div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    let latestSnapshot = null;
+
+    function parsePercentList(raw) {
+      return raw
+        .split(",")
+        .map(x => Number(x.trim()))
+        .filter(x => !Number.isNaN(x))
+        .map(x => x / 100);
+    }
+
+    function formatPercentList(values) {
+      return values.join(",");
+    }
+
+    function setStatus(message, type = "") {
+      const el = document.getElementById("status");
+      el.textContent = message;
+      el.className = `status ${type}`.trim();
+    }
+
+    function projectFcfs(startingFcf, growthRate, years) {
+      const values = [];
+      for (let year = 1; year <= years; year += 1) {
+        values.push(startingFcf * Math.pow(1 + growthRate, year));
+      }
+      return values;
+    }
+
+    function dcfValue({ startingFcf, growthRate, discountRate, years, exitMultiple, netCash, sharesOutstanding, currentPrice }) {
+      const projectedFcfs = projectFcfs(startingFcf, growthRate, years);
+      const pvFcfs = projectedFcfs.map((fcf, idx) => fcf / Math.pow(1 + discountRate, idx + 1));
+      const terminalFcf = projectedFcfs[projectedFcfs.length - 1];
+      const terminalValue = terminalFcf * exitMultiple;
+      const pvTerminalValue = terminalValue / Math.pow(1 + discountRate, years);
+      const enterpriseValue = pvFcfs.reduce((a, b) => a + b, 0) + pvTerminalValue;
+      const equityValue = enterpriseValue + netCash;
+      const fairValuePerShare = equityValue / sharesOutstanding;
+      const terminalWeight = enterpriseValue ? pvTerminalValue / enterpriseValue : 0;
+      const upside = currentPrice ? (fairValuePerShare / currentPrice) - 1 : null;
+
+      return {
+        pvFcfTotal: pvFcfs.reduce((a, b) => a + b, 0),
+        pvTerminalValue,
+        enterpriseValue,
+        equityValue,
+        fairValuePerShare,
+        terminalWeight,
+        upside
+      };
+    }
+
+    function fmtBillions(value) {
+      return `$${Number(value).toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}B`;
+    }
+
+    function fmtShare(value) {
+      return `$${Math.round(value).toLocaleString()}`;
+    }
+
+    function fmtPrice(value) {
+      return value == null ? "N/A" : `$${Number(value).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    }
+
+    function fmtPercent(value) {
+      if (value == null || Number.isNaN(value)) return "N/A";
+      return `${(value * 100).toFixed(1)}%`;
+    }
+
+    function metricCard(label, value) {
+      return `
+        <div class="metric">
+          <div class="label">${label}</div>
+          <div class="value">${value}</div>
+        </div>
+      `;
+    }
+
+    function miniCard(label, value) {
+      return `
+        <div class="mini-card">
+          <div class="label">${label}</div>
+          <div class="value">${value}</div>
+        </div>
+      `;
+    }
+
+    function buildTable(growthRates, discountRates, baseInputs) {
+      let html = "<table><thead><tr><th>Growth \\\\ Discount</th>";
+      discountRates.forEach(rate => {
+        html += `<th>${Math.round(rate * 100)}%</th>`;
+      });
+      html += "</tr></thead><tbody>";
+
+      growthRates.forEach(growth => {
+        html += `<tr><td>${Math.round(growth * 100)}%</td>`;
+        discountRates.forEach(discount => {
+          const value = dcfValue({
+            ...baseInputs,
+            growthRate: growth,
+            discountRate: discount
+          }).fairValuePerShare;
+          html += `<td>${fmtShare(value)}</td>`;
+        });
+        html += "</tr>";
+      });
+
+      html += "</tbody></table>";
+      return html;
+    }
+
+    function getInputs() {
+      return {
+        ticker: document.getElementById("ticker").value.trim().toUpperCase(),
+        company: document.getElementById("company").value.trim(),
+        years: Number(document.getElementById("years").value),
+        startingFcf: Number(document.getElementById("startingFcf").value),
+        netCash: Number(document.getElementById("netCash").value),
+        growthRate: Number(document.getElementById("growthRate").value) / 100,
+        discountRate: Number(document.getElementById("discountRate").value) / 100,
+        exitMultiple: Number(document.getElementById("exitMultiple").value),
+        sharesOutstanding: Number(document.getElementById("sharesOutstanding").value),
+        growthSensitivity: parsePercentList(document.getElementById("growthSensitivity").value),
+        discountSensitivity: parsePercentList(document.getElementById("discountSensitivity").value),
+        currentPrice: latestSnapshot?.current_price ?? null
+      };
+    }
+
+    function applySnapshot(snapshot) {
+      latestSnapshot = snapshot;
+      document.getElementById("ticker").value = snapshot.ticker;
+      document.getElementById("company").value = snapshot.company;
+      document.getElementById("years").value = snapshot.years;
+      document.getElementById("startingFcf").value = snapshot.starting_fcf;
+      document.getElementById("netCash").value = snapshot.net_cash;
+      document.getElementById("growthRate").value = snapshot.growth_rate;
+      document.getElementById("discountRate").value = snapshot.discount_rate;
+      document.getElementById("exitMultiple").value = snapshot.exit_multiple;
+      document.getElementById("sharesOutstanding").value = snapshot.shares_outstanding;
+      document.getElementById("growthSensitivity").value = formatPercentList(snapshot.growth_sensitivity);
+      document.getElementById("discountSensitivity").value = formatPercentList(snapshot.discount_sensitivity);
+    }
+
+    async function loadTickerData() {
+      const ticker = document.getElementById("ticker").value.trim().toUpperCase();
+      if (!ticker) {
+        setStatus("Please enter a ticker.", "error");
+        return;
+      }
+
+      setStatus(`Loading live data for ${ticker}...`);
+      try {
+        const response = await fetch(`/api/company?ticker=${encodeURIComponent(ticker)}`);
+        const payload = await response.json();
+        if (!response.ok) {
+          throw new Error(payload.error || "Unable to load ticker data.");
+        }
+        applySnapshot(payload);
+        calculate();
+        setStatus(`Loaded ${payload.company} from live ticker data.`, "success");
+      } catch (error) {
+        setStatus(error.message, "error");
+      }
+    }
+
+    function calculate() {
+      const inputs = getInputs();
+      if (!inputs.ticker || !inputs.startingFcf || !inputs.growthRate || !inputs.discountRate || !inputs.sharesOutstanding) {
+        setStatus("Ticker, starting FCF, growth rate, discount rate, and shares are required.", "error");
+        return;
+      }
+
+      const result = dcfValue(inputs);
+      const companyLabel = inputs.company || inputs.ticker;
+      document.getElementById("title").textContent = `${inputs.ticker} DCF Valuation (${companyLabel})`;
+      document.getElementById("meta").innerHTML = [
+        miniCard("Current Price", fmtPrice(inputs.currentPrice)),
+        miniCard("Implied Value", `~${fmtShare(result.fairValuePerShare)}`),
+        miniCard("Upside / Downside", fmtPercent(result.upside))
+      ].join("");
+
+      document.getElementById("assumptions").innerHTML = `
+        <strong>Active assumptions:</strong><br>
+        - Starting FCF: ${fmtBillions(inputs.startingFcf)}<br>
+        - Discount rate (WACC): ${(inputs.discountRate * 100).toFixed(1)}%<br>
+        - FCF growth: ${(inputs.growthRate * 100).toFixed(1)}% for ${inputs.years} years<br>
+        - Exit multiple: ${inputs.exitMultiple.toFixed(1)}x terminal FCF<br>
+        - Net cash: ${fmtBillions(inputs.netCash)}<br>
+        - Shares outstanding: ${inputs.sharesOutstanding.toFixed(2)}B
+      `;
+
+      document.getElementById("metrics").innerHTML = [
+        metricCard(`PV of FCF (${inputs.years}yr)`, fmtBillions(result.pvFcfTotal)),
+        metricCard("PV of Terminal Value", fmtBillions(result.pvTerminalValue)),
+        metricCard("Enterprise Value", fmtBillions(result.enterpriseValue)),
+        metricCard("Equity Value", fmtBillions(result.equityValue)),
+        metricCard("Fair Value Per Share", `~${fmtShare(result.fairValuePerShare)}`),
+        metricCard("Terminal Value Weight", fmtPercent(result.terminalWeight))
+      ].join("");
+
+      document.getElementById("tableWrap").innerHTML = buildTable(
+        inputs.growthSensitivity,
+        inputs.discountSensitivity,
+        inputs
+      );
+
+      document.getElementById("takeaways").innerHTML = `
+        <strong>Key takeaways:</strong><br>
+        - Base case value: ~${fmtShare(result.fairValuePerShare)}/share at ${(inputs.growthRate * 100).toFixed(1)}% growth and ${(inputs.discountRate * 100).toFixed(1)}% discount.<br>
+        - Terminal value contributes about ${(result.terminalWeight * 100).toFixed(0)}% of enterprise value.<br>
+        - Compared with the live price, the model implies ${fmtPercent(result.upside)} upside / downside.
+      `;
+
+      const notes = latestSnapshot?.source_notes || [];
+      document.getElementById("notes").innerHTML = notes.length
+        ? `<strong>Auto-fill notes:</strong><ul class="notes-list">${notes.map(note => `<li>${note}</li>`).join("")}</ul>`
+        : "";
+
+      if (!document.getElementById("status").classList.contains("error")) {
+        setStatus("Calculation updated with the current assumptions.", "success");
+      }
+    }
+
+    document.getElementById("loadBtn").addEventListener("click", loadTickerData);
+    document.getElementById("reloadBtn").addEventListener("click", loadTickerData);
+    document.getElementById("calculateBtn").addEventListener("click", calculate);
+
+    loadTickerData();
+  </script>
+</body>
+</html>
